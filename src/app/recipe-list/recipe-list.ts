@@ -32,7 +32,7 @@ export class RecipeList {
     }
     return recipes;
   });
-  protected readonly totalCount = computed(() => this.recipes().length);
+  protected readonly totalCount = this.recipeService.totalCount;
 
   protected readonly favoriteCount = this.recipeService.favoriteCount;
 

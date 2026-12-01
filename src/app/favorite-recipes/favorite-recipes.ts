@@ -12,18 +12,15 @@ export class FavoriteRecipes {
   private readonly recipeService = inject(RecipeService);
   readonly sort = input<string>();
 
-  protected readonly totalCount = computed(() => this.favoriteRecipes().length);
+  protected readonly totalCount = this.recipeService.favoriteCount;
 
   protected readonly removeRecipe = (id: number): void => {
     this.recipeService.removeRecipe(id);
   }
 
-  protected readonly favoriteRecipes = computed(() => {
-    const recipes = this.recipeService.recipes().filter((recipe) => recipe.isFavorite);
-    return this.sort() === 'title'
-      ? recipes.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
-      : recipes;
-  });
+  protected readonly favoriteRecipes = computed(() =>
+    this.recipeService.getFavoriteRecipes(this.sort())
+  );
 
   protected toggleFavorite(id: number): void {
     this.recipeService.toggleFavorite(id);

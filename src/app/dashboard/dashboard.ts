@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
+import { DashboardCard } from '../dashboard-card/dashboard-card';
 
 @Component({
-  imports: [],
+  imports: [DashboardCard],
   selector: 'app-dashboard',
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',

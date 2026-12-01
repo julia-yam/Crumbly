@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import type { Recipe } from '../recipe-list/recipe-list';
-import { RECIPE_CONFIG } from '../app.config';
+import { RECIPE_CONFIG } from '../recipe.config';
 
 @Injectable({
   providedIn: 'root',
@@ -48,6 +48,14 @@ export class RecipeService {
   private readonly config = inject(RECIPE_CONFIG);
 
   readonly recipes = this._recipes.asReadonly();
+  readonly totalCount = computed(() => this.recipes().length);
+
+  getFavoriteRecipes(sort?: string): Recipe[] {
+    const recipes = this.recipes().filter((recipe) => recipe.isFavorite);
+    return sort === 'title'
+      ? recipes.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
+      : recipes;
+  }
 
   removeRecipe(id: number): void {
     this._recipes.update((recipes) => recipes.filter((recipe) => recipe.id !== id));

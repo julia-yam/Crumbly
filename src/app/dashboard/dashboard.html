@@ -14,23 +14,26 @@
     </div>
 
     <div class="dashboard__cards">
-      <article class="dashboard-card dashboard-card--pink">
-        <span class="dashboard-card__icon" aria-hidden="true">📖</span>
-        <h2>Мои рецепты</h2>
-        <p>Любимые блюда всегда под рукой</p>
-      </article>
+      <app-dashboard-card
+        icon="📖"
+        title="Мои рецепты"
+        description="Любимые блюда всегда под рукой"
+        variant="pink"
+      />
 
-      <article class="dashboard-card dashboard-card--cream">
-        <span class="dashboard-card__icon" aria-hidden="true">✏️</span>
-        <h2>Новый рецепт</h2>
-        <p>Место для твоих кулинарных идей</p>
-      </article>
+      <app-dashboard-card
+        icon="✏️"
+        title="Новый рецепт"
+        description="Место для твоих кулинарных идей"
+        variant="cream"
+      />
 
-      <article class="dashboard-card dashboard-card--peach">
-        <span class="dashboard-card__icon" aria-hidden="true">🍓</span>
-        <h2>Вдохновение</h2>
-        <p>Что-нибудь вкусное на каждый день</p>
-      </article>
+      <app-dashboard-card
+        icon="🍓"
+        title="Вдохновение"
+        description="Что-нибудь вкусное на каждый день"
+        variant="peach"
+      />
     </div>
   </div>
 </section>

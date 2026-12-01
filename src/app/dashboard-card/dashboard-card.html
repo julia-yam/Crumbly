@@ -1,0 +1,10 @@
+<article
+  class="dashboard-card"
+  [class.dashboard-card--pink]="variant() === 'pink'"
+  [class.dashboard-card--cream]="variant() === 'cream'"
+  [class.dashboard-card--peach]="variant() === 'peach'"
+>
+  <span class="dashboard-card__icon" aria-hidden="true">{{ icon() }}</span>
+  <h2>{{ title() }}</h2>
+  <p>{{ description() }}</p>
+</article>
