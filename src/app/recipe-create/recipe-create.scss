@@ -25,7 +25,7 @@
 }
 
 .recipe-form {
-  max-width: 600px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 22px 32px;
   border: 1px solid var(--color-border);
@@ -39,6 +39,37 @@
     font-size: 24px;
   }
 
+  &__hint {
+    margin-bottom: 16px;
+    color: var(--color-muted);
+    font-size: 13px;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  &__error {
+    margin-bottom: 12px;
+    color: var(--color-accent);
+    font-size: 14px;
+  }
+
+  small {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
   &__preview {
     display: grid;
     place-items: center;
@@ -50,6 +81,8 @@
 
     img {
       width: min(100%, 250px);
+      max-height: 200px;
+      object-fit: contain;
       border-radius: 8px;
     }
   }
@@ -96,7 +129,14 @@
   }
 
   textarea {
+    min-height: 100px;
     resize: vertical;
+  }
+
+  input:disabled,
+  textarea:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
   }
 
   &__button {
@@ -110,12 +150,13 @@
     font-size: 14px;
     cursor: pointer;
     box-shadow: 0 5px 12px rgba(187, 78, 89, 0.2);
+
     transition:
       background-color var(--transition),
       transform var(--transition),
       box-shadow var(--transition);
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: #a9404c;
       box-shadow: 0 8px 16px rgba(187, 78, 89, 0.28);
       transform: translateY(-1px);
@@ -126,8 +167,14 @@
       outline-offset: 3px;
     }
 
-    &:active {
+    &:active:not(:disabled) {
       transform: translateY(0);
+      box-shadow: none;
+    }
+
+    &:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
       box-shadow: none;
     }
   }
@@ -204,5 +251,12 @@
 
   .recipe-form {
     padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .recipe-form__row {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }

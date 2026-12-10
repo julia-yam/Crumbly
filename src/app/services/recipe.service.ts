@@ -1,100 +1,197 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import type { Recipe } from '../recipe-list/recipe-list';
 import { RECIPE_CONFIG } from '../recipe.config';
+import { RecipeApiService } from './recipe-api';
+import { Observable, throwError, tap, finalize, defer } from 'rxjs';
+
+export type RecipeFields = Omit<Recipe, 'id' | 'isFavorite'>;
 
 @Injectable({
   providedIn: 'root',
 })
 export class RecipeService {
-  private readonly _recipes = signal<Recipe[]>([
-    {
-      id: 1,
-      title: 'Румяные сырники с клубникой и сметаной',
-      isFavorite: false,
-      image: 'images/syrniki.png',
-      description: 'Нежные сырники с румяной корочкой, свежей клубникой и сметаной.',
-      cookingTime: 25,
-      servings: 2,
-      category: 'Завтрак',
-      ingredients: ['Творог — 200 г', 'Яйцо — 1 шт.', 'Мука — 2 ст. л. и немного для обваливания', 'Сахар — 1 ст. л.', 'Растительное масло — для жарки', 'Клубника и сметана — для подачи'],
-      steps: ['Смешай творог, яйцо, муку и сахар.', 'Сформируй небольшие сырники и обваляй их в муке.', 'Обжарь на небольшом огне с двух сторон до золотистой корочки и готовности внутри.', 'Подавай с клубникой и сметаной.'],
-    },
-    {
-      id: 2,
-      title: 'Паста в сливочном соусе с помидорами и базиликом',
-      isFavorite: false,
-      image: 'images/pasta.png',
-      description: 'Паста с нежным сливочным соусом, сочными помидорами и ароматным базиликом.',
-      cookingTime: 30,
-      servings: 2,
-      category: 'Основное блюдо',
-      ingredients: ['Паста — 200 г', 'Помидоры черри — 150 г', 'Сливки 20% — 150 мл', 'Чеснок — 1 зубчик', 'Оливковое масло — 1 ст. л.', 'Базилик — несколько листьев', 'Соль и перец — по вкусу'],
-      steps: ['Отвари пасту по инструкции на упаковке, сохрани немного воды от варки.', 'Нарежь помидоры пополам, измельчи чеснок.', 'Слегка обжарь чеснок на масле, добавь помидоры и готовь 5 минут.', 'Влей сливки, добавь соль и перец, прогрей соус.', 'Смешай пасту с соусом, при необходимости добавь немного воды от варки и укрась базиликом.'],
-    },
-    {
-      id: 3,
-      title: 'Яблочный пирог',
-      isFavorite: false,
-      image: 'images/apple-pie.png',
-      description: 'Домашний яблочный пирог с воздушным тестом и лёгким ароматом корицы.',
-      cookingTime: 60,
-      servings: 6,
-      category: 'Выпечка',
-      ingredients: ['Яблоки — 3 шт.', 'Яйца — 3 шт.', 'Мука — 150 г', 'Сахар — 120 г', 'Разрыхлитель — 1 ч. л.', 'Корица — по вкусу', 'Сливочное масло — для формы'],
-      steps: ['Разогрей духовку до 180 °C и смажь форму маслом.', 'Нарежь яблоки, удалив сердцевину.', 'Взбей яйца с сахаром до пышной светлой массы.', 'Аккуратно вмешай муку с разрыхлителем и корицей, затем добавь яблоки.', 'Переложи тесто в форму и выпекай 35–45 минут. Проверь готовность деревянной шпажкой.', 'Дай пирогу немного остыть перед подачей.'],
-    },
-  ]);
-
+  private readonly _recipes = signal<Recipe[]>([]);
   private readonly config = inject(RECIPE_CONFIG);
+  private readonly recipeApi = inject(RecipeApiService);
+
+  private readonly _recipesRevision = signal(0);
+  readonly recipesRevision = this._recipesRevision.asReadonly();
 
   readonly recipes = this._recipes.asReadonly();
   readonly totalCount = computed(() => this.recipes().length);
 
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly deleteError = signal<string | null>(null);
+
+  private readonly _isCreating = signal(false);
+  private readonly _isUpdating = signal(false);
+  private readonly _deletingIds = signal<string[]>([]);
+
+  readonly isCreating = this._isCreating.asReadonly();
+  readonly isUpdating = this._isUpdating.asReadonly();
+  readonly deletingIds = this._deletingIds.asReadonly();
+
+  readonly favoriteCount = computed(
+    () => this._recipes().filter((recipe) => recipe.isFavorite).length,
+  );
+
+  constructor() {
+    this.loadRecipes();
+  }
+
+  loadRecipes(): void {
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.recipeApi
+      .getAll()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (recipes) => {
+          this._recipes.update((currentRecipes) =>
+            recipes.map((recipe) => ({
+              ...recipe,
+              isFavorite:
+                currentRecipes.find((item) => item.id === recipe.id)?.isFavorite ??
+                recipe.isFavorite,
+            })),
+          );
+        },
+        error: (err) => {
+          console.error(err);
+          this.error.set('Не удалось загрузить рецепты');
+        },
+      });
+  }
+
+  searchRecipes(sort?: string, search?: string): Observable<Recipe[]> {
+    return this.recipeApi.getAll(sort, search);
+  }
+
+  getRecipeById(id: string): Observable<Recipe> {
+    return this.recipeApi.getById(id).pipe(
+      tap({
+        next: (receivedRecipe) => {
+          this._recipes.update((recipes) => {
+            const exists = recipes.some((recipe) => recipe.id === receivedRecipe.id);
+
+            if (exists) {
+              return recipes.map((recipe) =>
+                recipe.id === receivedRecipe.id
+                  ? {
+                      ...receivedRecipe,
+                      isFavorite: recipe.isFavorite,
+                    }
+                  : recipe,
+              );
+            }
+
+            return [...recipes, receivedRecipe];
+          });
+        },
+      }),
+    );
+  }
+
   getFavoriteRecipes(sort?: string): Recipe[] {
     const recipes = this.recipes().filter((recipe) => recipe.isFavorite);
+
     return sort === 'title'
       ? recipes.sort((a, b) => a.title.localeCompare(b.title, 'ru'))
       : recipes;
   }
 
-  removeRecipe(id: number): void {
-    this._recipes.update((recipes) => recipes.filter((recipe) => recipe.id !== id));
-  }
+  addRecipe(data: RecipeFields): Observable<Recipe> {
+    return defer(() => {
+      if (this.isCreating()) {
+        return throwError(() => new Error('Рецепт уже создаётся'));
+      }
 
-  addRecipe(name: string, image: string): boolean {
-    const trimmedName = name.trim();
+      if (this.loading()) {
+        return throwError(() => new Error('Дождитесь загрузки рецептов'));
+      }
 
-    if (!trimmedName) {
-      return false;
-    }
+      if (this._recipes().length >= this.config.maxRecipes) {
+        return throwError(() => new Error('Достигнуто максимальное количество рецептов'));
+      }
 
-    if (this._recipes().length >= this.config.maxRecipes) {
-      return false;
-    }
-
-    this._recipes.update((recipes) => {
-      const maxId = Math.max(0, ...recipes.map((recipe) => recipe.id));
-
-      const newRecipe: Recipe = {
-        id: maxId + 1,
-        title: trimmedName,
+      const newRecipeData = {
+        ...this.prepareRecipeData(data),
         isFavorite: false,
-        image,
-        description: '',
-        cookingTime: null,
-        servings: null,
-        category: '',
-        ingredients: [],
-        steps: [],
       };
 
-      return [...recipes, newRecipe];
-    });
+      this._isCreating.set(true);
 
-    return true;
+      return this.recipeApi.create(newRecipeData).pipe(
+        tap({
+          next: (createdRecipe) => {
+            this._recipes.update((recipes) => [...recipes, createdRecipe]);
+            this._recipesRevision.update((revision) => revision + 1);
+          },
+        }),
+        finalize(() => this._isCreating.set(false)),
+      );
+    });
   }
 
-  toggleFavorite(id: number): void {
+  updateRecipe(recipe: Recipe): Observable<Recipe> {
+    return defer(() => {
+      if (this.isUpdating()) {
+        return throwError(() => new Error('Рецепт уже сохраняется'));
+      }
+
+      const updatedRecipeData = {
+        ...recipe,
+        ...this.prepareRecipeData(recipe),
+      };
+
+      this._isUpdating.set(true);
+
+      return this.recipeApi.update(updatedRecipeData).pipe(
+        tap({
+          next: (updatedRecipe) => {
+            this._recipes.update((recipes) =>
+              recipes.map((recipe) => (recipe.id === updatedRecipe.id ? updatedRecipe : recipe)),
+            );
+
+            this._recipesRevision.update((revision) => revision + 1);
+          },
+        }),
+        finalize(() => this._isUpdating.set(false)),
+      );
+    });
+  }
+
+  removeRecipe(id: string): void {
+    if (this.deletingIds().includes(id)) {
+      return;
+    }
+
+    this.deleteError.set(null);
+    this._deletingIds.update((ids) => [...ids, id]);
+
+    this.recipeApi
+      .delete(id)
+      .pipe(
+        finalize(() => {
+          this._deletingIds.update((ids) => ids.filter((item) => item !== id));
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this._recipes.update((recipes) => recipes.filter((recipe) => recipe.id !== id));
+
+          this._recipesRevision.update((revision) => revision + 1);
+        },
+        error: (err) => {
+          console.error(err);
+          this.deleteError.set('Не удалось удалить рецепт');
+        },
+      });
+  }
+
+  toggleFavorite(id: string): void {
     this._recipes.update((recipes) =>
       recipes.map((recipe) =>
         recipe.id === id ? { ...recipe, isFavorite: !recipe.isFavorite } : recipe,
@@ -102,7 +199,33 @@ export class RecipeService {
     );
   }
 
-  readonly favoriteCount = computed(
-    () => this._recipes().filter((recipe) => recipe.isFavorite).length,
-  );
+  private prepareRecipeData(data: RecipeFields): RecipeFields {
+    const title = data.title.trim();
+
+    if (!title) {
+      throw new Error('Введите название рецепта');
+    }
+
+    if (
+      data.cookingTime !== null &&
+      (!Number.isInteger(data.cookingTime) || data.cookingTime <= 0)
+    ) {
+      throw new Error('Укажите положительное целое время приготовления');
+    }
+
+    if (data.servings !== null && (!Number.isInteger(data.servings) || data.servings <= 0)) {
+      throw new Error('Укажите положительное целое количество порций');
+    }
+
+    return {
+      title,
+      description: data.description.trim(),
+      image: data.image.trim() || 'images/recipe-placeholder.svg',
+      cookingTime: data.cookingTime,
+      servings: data.servings,
+      category: data.category.trim(),
+      ingredients: data.ingredients.map((item) => item.trim()).filter(Boolean),
+      steps: data.steps.map((item) => item.trim()).filter(Boolean),
+    };
+  }
 }

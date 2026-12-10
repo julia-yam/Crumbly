@@ -1,75 +1,259 @@
 <section class="recipe-details">
   <div class="container">
-    @if (computedRecipe(); as recipe) {
-    <div class="recipe-details__layout">
-      <div class="recipe-details__media">
-      <div class="recipe-details__photo">
-        <img
-          [src]="recipe.image"
-          [alt]="recipe.title"
-          width="600"
-          height="480"
-        />
-
-      </div>
-        <button
-          type="button"
-          class="favorite-button"
-          [class.favorite-button--active]="recipe.isFavorite"
-          (click)="toggleFavorite(recipe.id)"
-        >
-          @if (recipe.isFavorite) {
-            ❤️ В избранном
-          } @else {
-            🤍 Добавить в избранное
-          }
-        </button>
-      </div>
-
-      <div class="recipe-details__content">
-        <div class="recipe-details__intro">
-          <h1>{{ recipe.title }}</h1>
-          <div class="recipe-details__info">
-            @if (recipe.cookingTime !== null) {
-              <span>⏱ Время: {{ recipe.cookingTime }} мин.</span>
-            }
-            @if (recipe.servings !== null) {
-              <span>🍽 Порций: {{ recipe.servings }}</span>
-            }
-            @if (recipe.category) {
-              <span>{{ recipe.category }}</span>
-            }
+    @if (loading()) {
+      <p>Загрузка рецепта...</p>
+    } @else if (error(); as errorMessage) {
+      <p role="alert">{{ errorMessage }}</p>
+    } @else if (computedRecipe(); as recipe) {
+      <div class="recipe-details__layout">
+        <div class="recipe-details__media">
+          <div class="recipe-details__photo">
+            <img [src]="recipe.image" [alt]="recipe.title" width="600" height="480" />
           </div>
+
+          <button
+            type="button"
+            class="favorite-button"
+            [class.favorite-button--active]="recipe.isFavorite"
+            [disabled]="isUpdating()"
+            (click)="toggleFavorite(recipe.id)"
+          >
+            @if (recipe.isFavorite) {
+              ❤️ В избранном
+            } @else {
+              🤍 Добавить в избранное
+            }
+          </button>
+
+          @if (!isEditing()) {
+            <button
+              type="button"
+              class="favorite-button"
+              [disabled]="isUpdating()"
+              (click)="startEditing()"
+            >
+              Редактировать рецепт
+            </button>
+          }
         </div>
-        <article class="details-card">
-          <h2>Ингредиенты</h2>
 
-          @if (recipe.ingredients.length) {
-            <ul>
-              @for (ingredient of recipe.ingredients; track $index) {
-                <li>{{ ingredient }}</li>
+        <div class="recipe-details__content">
+          @if (isEditing()) {
+            <form
+              class="details-card edit-form"
+              (submit)="
+                $event.preventDefault();
+                saveRecipe(recipe, {
+                  title: editName.value,
+                  description: editDescription.value,
+                  category: editCategory.value,
+                  image: editImage.value,
+                  cookingTime: editTime.value === '' ? null : editTime.valueAsNumber,
+                  servings: editServings.value === '' ? null : editServings.valueAsNumber,
+                  ingredients: editIngredients.value.split('\n'),
+                  steps: editSteps.value.split('\n'),
+                })
+              "
+            >
+              <h2>Редактирование рецепта</h2>
+
+              <fieldset [disabled]="isUpdating()">
+                <div class="edit-form__field">
+                  <label for="edit-title"> Название рецепта </label>
+                  <input
+                    id="edit-title"
+                    type="text"
+                    required
+                    [value]="recipe.title"
+                    placeholder="Например, сырники с ягодами"
+                    (keydown.enter)="$event.preventDefault(); editDescription.focus()"
+                    #editName
+                  />
+                </div>
+
+                <div class="edit-form__field">
+                  <label for="edit-description">Описание</label>
+                  <textarea
+                    id="edit-description"
+                    rows="3"
+                    [value]="recipe.description"
+                    placeholder="Расскажите о блюде"
+                    (keydown.enter)="$event.preventDefault(); editCategory.focus()"
+                    #editDescription
+                  ></textarea>
+                  <small>Shift + Enter — новая строка.</small>
+                </div>
+
+                <div class="edit-form__field">
+                  <label for="edit-category">Категория</label>
+                  <input
+                    id="edit-category"
+                    type="text"
+                    [value]="recipe.category"
+                    placeholder="Например, Завтрак"
+                    (keydown.enter)="$event.preventDefault(); editTime.focus()"
+                    #editCategory
+                  />
+                </div>
+
+                <div class="edit-form__row">
+                  <div class="edit-form__field">
+                    <label for="edit-time"> Время приготовления, мин. </label>
+                    <input
+                      id="edit-time"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [value]="recipe.cookingTime?.toString() ?? ''"
+                      placeholder="25"
+                      (keydown.enter)="$event.preventDefault(); editServings.focus()"
+                      #editTime
+                    />
+                  </div>
+
+                  <div class="edit-form__field">
+                    <label for="edit-servings"> Количество порций </label>
+                    <input
+                      id="edit-servings"
+                      type="number"
+                      min="1"
+                      step="1"
+                      [value]="recipe.servings?.toString() ?? ''"
+                      placeholder="2"
+                      (keydown.enter)="$event.preventDefault(); editImage.focus()"
+                      #editServings
+                    />
+                  </div>
+                </div>
+
+                <div class="edit-form__field">
+                  <label for="edit-image"> Ссылка или путь к изображению </label>
+                  <input
+                    id="edit-image"
+                    type="text"
+                    [value]="recipe.image"
+                    placeholder="https://... или images/recipe.png"
+                    (keydown.enter)="$event.preventDefault(); editIngredients.focus()"
+                    #editImage
+                  />
+
+                  <small> Если оставить поле пустым, будет использована заглушка. </small>
+                </div>
+
+                <div class="edit-form__field">
+                  <label for="edit-ingredients">Ингредиенты</label>
+                  <textarea
+                    id="edit-ingredients"
+                    rows="5"
+                    [value]="recipe.ingredients.join('\n')"
+                    placeholder="Творог — 200 г&#10;Яйцо — 1 шт."
+                    (keydown.enter)="$event.preventDefault(); editSteps.focus()"
+                    #editIngredients
+                  ></textarea>
+
+                  <small> Каждый ингредиент с новой строки (Shift + Enter). </small>
+                </div>
+
+                <div class="edit-form__field">
+                  <label for="edit-steps">Приготовление</label>
+                  <textarea
+                    id="edit-steps"
+                    rows="5"
+                    [value]="recipe.steps.join('\n')"
+                    placeholder="Смешать ингредиенты&#10;Обжарить на сковороде"
+                    (keydown.enter)="$event.preventDefault(); editSaveButton.focus()"
+                    #editSteps
+                  ></textarea>
+
+                  <small> Каждый шаг с новой строки (Shift + Enter). </small>
+                </div>
+              </fieldset>
+
+              @if (editError()) {
+                <p class="edit-form__error" role="alert">
+                  {{ editError() }}
+                </p>
               }
-            </ul>
+
+              <div class="edit-form__actions">
+                <button
+                  type="submit"
+                  class="favorite-button favorite-button--active"
+                  [disabled]="isUpdating()"
+                  #editSaveButton
+                >
+                  @if (isUpdating()) {
+                    Сохранение...
+                  } @else {
+                    Сохранить
+                  }
+                </button>
+
+                <button
+                  type="button"
+                  class="favorite-button"
+                  [disabled]="isUpdating()"
+                  (click)="cancelEditing()"
+                >
+                  Отмена
+                </button>
+              </div>
+            </form>
           } @else {
-            <p>Ингредиенты пока не добавлены.</p>
-          }
-        </article>
+            <div class="recipe-details__intro">
+              <h1>{{ recipe.title }}</h1>
 
-        <article class="details-card">
-          <h2>Приготовление</h2>
-
-          @if (recipe.steps.length) {
-            <ol>
-              @for (step of recipe.steps; track $index) {
-                <li>{{ step }}</li>
+              @if (recipe.description) {
+                <p class="recipe-details__description">
+                  {{ recipe.description }}
+                </p>
               }
-            </ol>
-          } @else {
-            <p>Шаги приготовления пока не добавлены.</p>
+
+              <div class="recipe-details__info">
+                @if (recipe.cookingTime !== null) {
+                  <span> ⏱ Время: {{ recipe.cookingTime }} мин. </span>
+                }
+
+                @if (recipe.servings !== null) {
+                  <span>🍽 Порций: {{ recipe.servings }}</span>
+                }
+
+                @if (recipe.category) {
+                  <span>{{ recipe.category }}</span>
+                }
+              </div>
+            </div>
+
+            <article class="details-card">
+              <h2>Ингредиенты</h2>
+
+              @if (recipe.ingredients.length) {
+                <ul>
+                  @for (ingredient of recipe.ingredients; track $index) {
+                    <li>{{ ingredient }}</li>
+                  }
+                </ul>
+              } @else {
+                <p>Ингредиенты пока не добавлены.</p>
+              }
+            </article>
+
+            <article class="details-card">
+              <h2>Приготовление</h2>
+
+              @if (recipe.steps.length) {
+                <ol>
+                  @for (step of recipe.steps; track $index) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              } @else {
+                <p>Шаги приготовления пока не добавлены.</p>
+              }
+            </article>
           }
-        </article>
+        </div>
       </div>
-    </div>
     } @else {
       <div class="recipe-details__intro">
         <h1>Рецепт не найден</h1>

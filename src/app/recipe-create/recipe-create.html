@@ -2,44 +2,163 @@
   <div class="container">
     <div class="create-recipe__intro">
       <h1>Добавить рецепт</h1>
-
       <p class="create-recipe__description">Запиши идею блюда, чтобы не забыть её.</p>
     </div>
 
-    <div class="recipe-form">
+    <form
+      class="recipe-form"
+      (submit)="
+        $event.preventDefault();
+        onAddRecipe({
+          title: recipeName.value,
+          description: recipeDescription.value,
+          category: recipeCategory.value,
+          image: recipeImage.value,
+          cookingTime: recipeTime.value === '' ? null : recipeTime.valueAsNumber,
+          servings: recipeServings.value === '' ? null : recipeServings.valueAsNumber,
+          ingredients: recipeIngredients.value.split('\n'),
+          steps: recipeSteps.value.split('\n'),
+        })
+      "
+    >
       <h2>Расскажи о блюде</h2>
 
+      <p class="recipe-form__hint">
+        Обязательно только название рецепта. Enter — следующее поле, Shift + Enter — новая строка.
+      </p>
+
       <div class="recipe-form__preview">
-        <img src="images/recipe-placeholder.svg" alt="Заглушка для нового рецепта" />
+        <img [src]="previewImage()" alt="Предпросмотр изображения рецепта" />
       </div>
 
-      <div class="recipe-form__field">
-        <label for="recipe-title">Название рецепта</label>
-        <input
-          id="recipe-title"
-          type="text"
-          placeholder="Например, сырники с ягодами"
-          #recipeName
-        />
-      </div>
+      <fieldset [disabled]="isCreating()">
+        <div class="recipe-form__field">
+          <label for="recipe-title">Название рецепта</label>
+          <input
+            id="recipe-title"
+            type="text"
+            required
+            placeholder="Например, сырники с ягодами"
+            (keydown.enter)="$event.preventDefault(); recipeDescription.focus()"
+            #recipeName
+          />
+        </div>
 
-      <button
-        type="button"
-        class="recipe-form__button"
-        (click)="onAddRecipe(recipeName.value)"
-      >
-        Сохранить рецепт
+        <div class="recipe-form__field">
+          <label for="recipe-description">Описание</label>
+          <textarea
+            id="recipe-description"
+            rows="3"
+            placeholder="Расскажите о блюде"
+            (keydown.enter)="$event.preventDefault(); recipeCategory.focus()"
+            #recipeDescription
+          ></textarea>
+          <small>Shift + Enter — новая строка.</small>
+        </div>
+
+        <div class="recipe-form__field">
+          <label for="recipe-category">Категория</label>
+          <input
+            id="recipe-category"
+            type="text"
+            placeholder="Например, Завтрак"
+            (keydown.enter)="$event.preventDefault(); recipeTime.focus()"
+            #recipeCategory
+          />
+        </div>
+
+        <div class="recipe-form__row">
+          <div class="recipe-form__field">
+            <label for="recipe-time"> Время приготовления, мин. </label>
+            <input
+              id="recipe-time"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="25"
+              (keydown.enter)="$event.preventDefault(); recipeServings.focus()"
+              #recipeTime
+            />
+          </div>
+
+          <div class="recipe-form__field">
+            <label for="recipe-servings"> Количество порций </label>
+            <input
+              id="recipe-servings"
+              type="number"
+              min="1"
+              step="1"
+              placeholder="2"
+              (keydown.enter)="$event.preventDefault(); recipeImage.focus()"
+              #recipeServings
+            />
+          </div>
+        </div>
+
+        <div class="recipe-form__field">
+          <label for="recipe-image"> Ссылка или путь к изображению </label>
+          <input
+            id="recipe-image"
+            type="text"
+            placeholder="https://... или images/recipe.png"
+            (input)="previewImage.set(recipeImage.value.trim() || 'images/recipe-placeholder.svg')"
+            (keydown.enter)="$event.preventDefault(); recipeIngredients.focus()"
+            #recipeImage
+          />
+          <small> Если оставить поле пустым, будет использована заглушка. </small>
+        </div>
+
+        <div class="recipe-form__field">
+          <label for="recipe-ingredients">Ингредиенты</label>
+          <textarea
+            id="recipe-ingredients"
+            rows="5"
+            placeholder="Творог — 200 г&#10;Яйцо — 1 шт."
+            (keydown.enter)="$event.preventDefault(); recipeSteps.focus()"
+            #recipeIngredients
+          ></textarea>
+          <small> Каждый ингредиент с новой строки (Shift + Enter). </small>
+        </div>
+
+        <div class="recipe-form__field">
+          <label for="recipe-steps">Приготовление</label>
+          <textarea
+            id="recipe-steps"
+            rows="5"
+            placeholder="Смешать ингредиенты&#10;Обжарить на сковороде"
+            (keydown.enter)="$event.preventDefault(); createSaveButton.focus()"
+            #recipeSteps
+          ></textarea>
+          <small> Каждый шаг с новой строки (Shift + Enter). </small>
+        </div>
+      </fieldset>
+
+      @if (createError()) {
+        <p class="recipe-form__error" role="alert">
+          {{ createError() }}
+        </p>
+      }
+
+      <button type="submit" class="recipe-form__button" [disabled]="isCreating()" #createSaveButton>
+        @if (isCreating()) {
+          Сохранение...
+        } @else {
+          Сохранить рецепт
+        }
       </button>
-    </div>
+    </form>
   </div>
 </section>
 
 @if (isSuccessMessageVisible()) {
   <div class="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title">
     <div class="success-modal__card">
-      <span class="success-modal__icon" aria-hidden="true">♡</span>
+      <span class="success-modal__icon" aria-hidden="true"> ♡ </span>
+
       <h2 id="success-modal-title">Рецепт сохранён!</h2>
+
       <p>Он уже ждёт тебя в коллекции рецептов.</p>
+
       <button type="button" (click)="closeSuccessMessage()">Понятно</button>
     </div>
   </div>

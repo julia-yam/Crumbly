@@ -8,11 +8,12 @@ import { RouterLink } from '@angular/router';
   templateUrl: './recipe-card.html',
 })
 export class RecipeCard {
-  public readonly id = input.required<number>();
+  public readonly id = input.required<string>();
   public readonly title = input.required<string>();
   public readonly image = input.required<string>();
   public readonly isFavorite = input(false);
-  public readonly favoriteToggle = output<void>();
+  public readonly isDeleting = input(false);
 
+  public readonly favoriteToggle = output<void>();
   public readonly removeRecipe = output<void>();
 }

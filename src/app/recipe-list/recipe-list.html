@@ -1,21 +1,54 @@
 <section class="recipes" aria-label="Список рецептов">
   <div class="container">
+    <div class="recipes__toolbar">
+      <label for="recipe-search"> Поиск по названию: </label>
+
+      <input
+        id="recipe-search"
+        type="search"
+        placeholder="Найти рецепт..."
+        autocomplete="off"
+        [value]="search()"
+        (input)="search.set(searchInput.value)"
+        #searchInput
+      />
+    </div>
+
+    @if (deleteError()) {
+      <p class="recipes__error" role="alert">
+        {{ deleteError() }}
+      </p>
+    }
+
     <div class="recipes__grid">
-      @for (recipe of recipes(); track recipe.id) {
-        <app-recipe-card
-          [id]="recipe.id"
-          [title]="recipe.title"
-          [image]="recipe.image"
-          [isFavorite]="recipe.isFavorite"
-          (favoriteToggle)="toggleFavorite(recipe.id)"
-          (removeRecipe)="removeRecipe(recipe.id)"
-        >
-          <p class="recipe-caption">Домашняя коллекция ♡</p>
-        </app-recipe-card>
-      } @empty {
-        <p class="recipes__empty">
-            Рецептов пока нет. Добавьте первый рецепт! 🍓
+      @if (loading()) {
+        <p class="recipes__loading">Загрузка рецептов...</p>
+      } @else if (error() !== null) {
+        <p class="recipes__error">
+          {{ error() }}
         </p>
+      } @else {
+        @for (recipe of recipes(); track recipe.id) {
+          <app-recipe-card
+            [id]="recipe.id"
+            [title]="recipe.title"
+            [image]="recipe.image"
+            [isFavorite]="recipe.isFavorite"
+            [isDeleting]="deletingIds().includes(recipe.id)"
+            (favoriteToggle)="toggleFavorite(recipe.id)"
+            (removeRecipe)="removeRecipe(recipe.id)"
+          >
+            <p class="recipe-caption">Домашняя коллекция ♡</p>
+          </app-recipe-card>
+        } @empty {
+          <p class="recipes__empty">
+            @if (search().trim()) {
+              По запросу «{{ search().trim() }}» ничего не найдено.
+            } @else {
+              Рецептов пока нет. Добавьте первый рецепт! 🍓
+            }
+          </p>
+        }
       }
     </div>
   </div>

@@ -10,19 +10,25 @@ import { RecipeService } from '../services/recipe.service';
 })
 export class FavoriteRecipes {
   private readonly recipeService = inject(RecipeService);
+
   readonly sort = input<string>();
+
+  readonly loading = this.recipeService.loading;
+  readonly error = this.recipeService.error;
+  readonly deleteError = this.recipeService.deleteError;
+  readonly deletingIds = this.recipeService.deletingIds;
 
   protected readonly totalCount = this.recipeService.favoriteCount;
 
-  protected readonly removeRecipe = (id: number): void => {
+  protected readonly removeRecipe = (id: string): void => {
     this.recipeService.removeRecipe(id);
-  }
+  };
 
   protected readonly favoriteRecipes = computed(() =>
-    this.recipeService.getFavoriteRecipes(this.sort())
+    this.recipeService.getFavoriteRecipes(this.sort()),
   );
 
-  protected toggleFavorite(id: number): void {
+  protected toggleFavorite(id: string): void {
     this.recipeService.toggleFavorite(id);
   }
 }
