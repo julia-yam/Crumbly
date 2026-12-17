@@ -3,23 +3,34 @@
     <div class="create-recipe__intro">
       <h1>Добавить рецепт</h1>
       <p class="create-recipe__description">Запиши идею блюда, чтобы не забыть её.</p>
+
+      <nav class="pill-tabs create-recipe__switch">
+        <a
+          routerLink="/create"
+          routerLinkActive="pill-tabs__link--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="pill-tabs__link"
+        >
+          Reactive Forms
+        </a>
+
+        <a
+          routerLink="/create/signal"
+          routerLinkActive="pill-tabs__link--active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="pill-tabs__link"
+        >
+          Signal Forms
+        </a>
+      </nav>
     </div>
 
     <form
+      [formGroup]="form"
+      #formDirective="ngForm"
       class="recipe-form"
-      (submit)="
-        $event.preventDefault();
-        onAddRecipe({
-          title: recipeName.value,
-          description: recipeDescription.value,
-          category: recipeCategory.value,
-          image: recipeImage.value,
-          cookingTime: recipeTime.value === '' ? null : recipeTime.valueAsNumber,
-          servings: recipeServings.value === '' ? null : recipeServings.valueAsNumber,
-          ingredients: recipeIngredients.value.split('\n'),
-          steps: recipeSteps.value.split('\n'),
-        })
-      "
+      (ngSubmit)="onAddRecipe(formDirective)"
+      (keydown.enter)="onEnter($event)"
     >
       <h2>Расскажи о блюде</h2>
 
@@ -34,103 +45,174 @@
       <fieldset [disabled]="isCreating()">
         <div class="recipe-form__field">
           <label for="recipe-title">Название рецепта</label>
+
           <input
             id="recipe-title"
             type="text"
-            required
+            formControlName="title"
             placeholder="Например, сырники с ягодами"
-            (keydown.enter)="$event.preventDefault(); recipeDescription.focus()"
-            #recipeName
+            data-enter-field
           />
+
+          @if (form.controls.title.pending) {
+            <small class="recipe-form__pending" role="status">
+              Проверяем название на сервере...
+            </small>
+          }
+
+          @if (titleError(); as message) {
+            <p class="recipe-form__error" role="alert">
+              {{ message }}
+            </p>
+          }
         </div>
 
         <div class="recipe-form__field">
           <label for="recipe-description">Описание</label>
+
           <textarea
             id="recipe-description"
+            formControlName="description"
             rows="3"
             placeholder="Расскажите о блюде"
-            (keydown.enter)="$event.preventDefault(); recipeCategory.focus()"
-            #recipeDescription
+            data-enter-field
           ></textarea>
-          <small>Shift + Enter — новая строка.</small>
         </div>
 
         <div class="recipe-form__field">
           <label for="recipe-category">Категория</label>
+
           <input
             id="recipe-category"
             type="text"
+            formControlName="category"
             placeholder="Например, Завтрак"
-            (keydown.enter)="$event.preventDefault(); recipeTime.focus()"
-            #recipeCategory
+            data-enter-field
           />
         </div>
 
         <div class="recipe-form__row">
           <div class="recipe-form__field">
             <label for="recipe-time"> Время приготовления, мин. </label>
+
             <input
               id="recipe-time"
               type="number"
+              formControlName="cookingTime"
               min="1"
               step="1"
               placeholder="25"
-              (keydown.enter)="$event.preventDefault(); recipeServings.focus()"
-              #recipeTime
+              data-enter-field
             />
+
+            @if (numberError('cookingTime'); as message) {
+              <p class="recipe-form__error" role="alert">
+                {{ message }}
+              </p>
+            }
           </div>
 
           <div class="recipe-form__field">
             <label for="recipe-servings"> Количество порций </label>
+
             <input
               id="recipe-servings"
               type="number"
+              formControlName="servings"
               min="1"
               step="1"
               placeholder="2"
-              (keydown.enter)="$event.preventDefault(); recipeImage.focus()"
-              #recipeServings
+              data-enter-field
             />
+
+            @if (numberError('servings'); as message) {
+              <p class="recipe-form__error" role="alert">
+                {{ message }}
+              </p>
+            }
           </div>
         </div>
 
+        <label class="recipe-form__checkbox">
+          <input type="checkbox" formControlName="usePlaceholder" data-enter-field />
+
+          Использовать изображение-заглушку
+        </label>
+
         <div class="recipe-form__field">
           <label for="recipe-image"> Ссылка или путь к изображению </label>
+
           <input
             id="recipe-image"
             type="text"
+            formControlName="image"
             placeholder="https://... или images/recipe.png"
-            (input)="previewImage.set(recipeImage.value.trim() || 'images/recipe-placeholder.svg')"
-            (keydown.enter)="$event.preventDefault(); recipeIngredients.focus()"
-            #recipeImage
+            data-enter-field
           />
-          <small> Если оставить поле пустым, будет использована заглушка. </small>
+
+          <small> Если ссылка не указана, будет использована заглушка. </small>
         </div>
 
-        <div class="recipe-form__field">
-          <label for="recipe-ingredients">Ингредиенты</label>
-          <textarea
-            id="recipe-ingredients"
-            rows="5"
-            placeholder="Творог — 200 г&#10;Яйцо — 1 шт."
-            (keydown.enter)="$event.preventDefault(); recipeSteps.focus()"
-            #recipeIngredients
-          ></textarea>
-          <small> Каждый ингредиент с новой строки (Shift + Enter). </small>
-        </div>
+        @for (field of listFields; track field) {
+          <div class="recipe-form__collection" [formArrayName]="field">
+            <h3>
+              {{ field === 'ingredients' ? 'Ингредиенты' : 'Приготовление' }}
+            </h3>
 
-        <div class="recipe-form__field">
-          <label for="recipe-steps">Приготовление</label>
-          <textarea
-            id="recipe-steps"
-            rows="5"
-            placeholder="Смешать ингредиенты&#10;Обжарить на сковороде"
-            (keydown.enter)="$event.preventDefault(); createSaveButton.focus()"
-            #recipeSteps
-          ></textarea>
-          <small> Каждый шаг с новой строки (Shift + Enter). </small>
-        </div>
+            @for (item of form.controls[field].controls; track item; let i = $index) {
+              <div class="recipe-form__item" [formGroupName]="i">
+                <div class="recipe-form__item-content">
+                  <label [for]="field + '-' + i">
+                    {{ field === 'ingredients' ? 'Ингредиент' : 'Шаг' }}
+                    {{ i + 1 }}
+                  </label>
+
+                  <textarea
+                    [id]="field + '-' + i"
+                    formControlName="text"
+                    rows="2"
+                    [placeholder]="
+                      field === 'ingredients' ? 'Творог — 200 г' : 'Опишите шаг приготовления'
+                    "
+                    data-enter-field
+                  ></textarea>
+
+                  @if (item.controls.text.invalid && item.controls.text.touched) {
+                    <p class="recipe-form__error" role="alert">
+                      {{ messages.itemRequired }}
+                    </p>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  class="recipe-form__remove"
+                  (click)="removeItem(field, i)"
+                  aria-label="Удалить строку"
+                >
+                  ×
+                </button>
+              </div>
+            } @empty {
+              <p class="recipe-form__empty">Пока ничего не добавлено.</p>
+            }
+
+            <button
+              type="button"
+              class="recipe-form__add"
+              (click)="addItem(field)"
+              data-enter-field
+            >
+              + {{ field === 'ingredients' ? 'Добавить ингредиент' : 'Добавить шаг' }}
+            </button>
+          </div>
+        }
+
+        @if (form.hasError('ingredientsRequired') && (form.touched || form.dirty)) {
+          <p class="recipe-form__error" role="alert">
+            {{ messages.ingredientsRequired }}
+          </p>
+        }
       </fieldset>
 
       @if (createError()) {
@@ -139,13 +221,29 @@
         </p>
       }
 
-      <button type="submit" class="recipe-form__button" [disabled]="isCreating()" #createSaveButton>
-        @if (isCreating()) {
-          Сохранение...
-        } @else {
-          Сохранить рецепт
-        }
-      </button>
+      <div class="recipe-form__actions">
+        <button
+          type="submit"
+          class="recipe-form__button"
+          [disabled]="isCreating() || form.pending"
+          data-enter-field
+        >
+          @if (isCreating()) {
+            Сохранение...
+          } @else {
+            Сохранить рецепт
+          }
+        </button>
+
+        <button
+          type="button"
+          class="recipe-form__button recipe-form__button--secondary"
+          [disabled]="isCreating()"
+          (click)="resetForm(formDirective)"
+        >
+          Очистить форму
+        </button>
+      </div>
     </form>
   </div>
 </section>
@@ -153,7 +251,7 @@
 @if (isSuccessMessageVisible()) {
   <div class="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title">
     <div class="success-modal__card">
-      <span class="success-modal__icon" aria-hidden="true"> ♡ </span>
+      <span class="success-modal__icon" aria-hidden="true">♡</span>
 
       <h2 id="success-modal-title">Рецепт сохранён!</h2>
 

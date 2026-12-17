@@ -76,6 +76,22 @@
         "Переложи тесто в форму и выпекай 35–45 минут. Проверь готовность деревянной шпажкой.",
         "Дай пирогу немного остыть перед подачей."
       ]
+    },
+    {
+      "id": "9c3f",
+      "title": "Ягодки",
+      "description": "ягодки",
+      "image": "images/recipe-placeholder.svg",
+      "cookingTime": 1,
+      "servings": 1,
+      "category": "Ягодки",
+      "ingredients": [
+        "1"
+      ],
+      "steps": [
+        "1"
+      ],
+      "isFavorite": false
     }
   ]
 }

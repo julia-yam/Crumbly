@@ -8,14 +8,54 @@ import { RecipesLayout } from './recipes-layout/recipes-layout';
 import { authGuard } from './guards/auth-guard';
 
 export const routes: Routes = [
-  {path: 'home', redirectTo: '', pathMatch: 'full'},
-  { path: '', pathMatch: 'full', component: Dashboard },
-  { path: 'create', loadComponent: () => import('./recipe-create/recipe-create').then(m => m.RecipeCreate), canActivate: [authGuard] },
-  { path: 'details/:id', component: RecipeDetails },
-  { path: 'favorite', redirectTo: 'recipes/favorites', pathMatch: 'full' },
-  { path: 'recipes', component: RecipesLayout, children: [
-    { path: '', pathMatch: 'full', component: RecipeList },
-    { path: 'favorites', component: FavoriteRecipes }
-  ] },
-  { path: '**', component: NotFound },
+  {
+    path: 'home',
+    redirectTo: '',
+    pathMatch: 'full',
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    component: Dashboard,
+  },
+  {
+    path: 'create/signal',
+    loadComponent: () =>
+      import('./recipe-create-signal/recipe-create-signal').then((m) => m.RecipeCreateSignal),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'create',
+    pathMatch: 'full',
+    loadComponent: () => import('./recipe-create/recipe-create').then((m) => m.RecipeCreate),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'details/:id',
+    component: RecipeDetails,
+  },
+  {
+    path: 'favorite',
+    redirectTo: 'recipes/favorites',
+    pathMatch: 'full',
+  },
+  {
+    path: 'recipes',
+    component: RecipesLayout,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        component: RecipeList,
+      },
+      {
+        path: 'favorites',
+        component: FavoriteRecipes,
+      },
+    ],
+  },
+  {
+    path: '**',
+    component: NotFound,
+  },
 ];
